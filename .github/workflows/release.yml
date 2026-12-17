@@ -1,0 +1,57 @@
+name: Build release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release:
+    name: Make release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check the tag matches the package version
+        run: |
+          version=$(jq -r .version package.json)
+          test "$TAG" = "v$version" || { echo "Tag $TAG does not match version $version in package.json"; exit 1; }
+      - name: Build
+        run: |
+          mkdir dist
+          npx --yes @vscode/vsce@4 package --out dist/
+      - name: Make the release
+        run: gh release create "$TAG" --title "Release $TAG" dist/*
+      - name: Upload the package for the Marketplace job
+        uses: actions/upload-artifact@v7
+        with:
+          name: vsix
+          path: dist/
+
+  marketplace-release:
+    name: Publish to the Visual Studio Marketplace
+    needs: release
+    runs-on: ubuntu-latest
+    environment: vscode-marketplace
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Download the package
+        uses: actions/download-artifact@v8
+        with:
+          name: vsix
+          path: dist/
+      # Trusted publishing needs @vscode/vsce >= 4.0.0.
+      - name: Publish to the Visual Studio Marketplace
+        run: npx --yes @vscode/vsce@4 publish --oidc --packagePath dist/*.vsix
