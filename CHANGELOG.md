@@ -2,6 +2,10 @@
 
 All notable changes to the "ursa" extension will be documented in this file.
 
+## 0.0.11
+
+Add the `enum` and `match` keywords.
+
 ## 0.0.10
 
 Switch to trusted publishing.
