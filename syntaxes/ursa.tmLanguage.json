@@ -37,9 +37,9 @@
 		"strings": {
 			"patterns": [
 				{
-					"comment": "regular strings",
+					"comment": "regular strings and byte strings",
 					"name": "string.quoted.double.ursa",
-					"begin": "\"",
+					"begin": "(?:\\bb)?\"",
 					"end": "\"",
 					"patterns": [
 						{
